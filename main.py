@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Entry for make.fun "64-Maze Blitz" bounty.
 
-Reads T mazes from stdin (R C, then R rows of '.', '#', 'S', 'E') and writes
-one line per maze: the minimum number of 4-directional steps from S to E,
-or -1 if unreachable.
+Reads T mazes (R C, then R rows of '.', '#', 'S', 'E') and writes one line
+per maze: the minimum number of 4-directional steps from S to E, or -1 if
+unreachable. In grading the batch comes from /input/<id>.in and answers go
+to /output/<id>.out; stdin/stdout are only a local-preview fallback.
 """
+import os
 import sys
 from collections import deque
 
@@ -40,8 +42,21 @@ def solve_maze(grid, rows, cols, start, end):
     return -1
 
 
+def read_input():
+    """Return (text, output_path); output_path None means stdout preview."""
+    try:
+        names = [n for n in sorted(os.listdir("/input")) if n.endswith(".in")]
+    except OSError:
+        names = []
+    if names:
+        with open(os.path.join("/input", names[0]), encoding="utf-8") as f:
+            return f.read(), os.path.join("/output", names[0][:-3] + ".out")
+    return sys.stdin.read(), None
+
+
 def main():
-    lines = sys.stdin.read().splitlines()
+    text, out_path = read_input()
+    lines = text.splitlines()
     t = int(lines[0].split()[0])
     idx = 1
     out = []
@@ -61,7 +76,13 @@ def main():
             if 69 in grid[-c:]:
                 end = (row * c) + raw.index("E")
         out.append(str(solve_maze(bytes(grid), r, c, start, end)))
-    sys.stdout.write("\n".join(out))
+    result = "\n".join(out) + "\n"
+    if out_path:
+        os.makedirs("/output", exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(result)
+    else:
+        sys.stdout.write(result)
 
 
 if __name__ == "__main__":
